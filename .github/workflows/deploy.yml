@@ -1,0 +1,51 @@
+name: Build and deploy
+
+on:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USER }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USER }}/gestion-produits-web:${{ github.sha }}
+
+      - name: Build and push database image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./database
+          file: ./database/Dockerfile
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USER }}/gestion-produits-db:${{ github.sha }}
+
+  deploy:
+    needs: build
+    runs-on: self-hosted
+    env:
+      DOCKERHUB_USER: ${{ secrets.DOCKERHUB_USER }}
+    steps:
+      - name: Update the web deployment
+        shell: pwsh
+        run: kubectl set image deployment/gestion-produits web="$env:DOCKERHUB_USER/gestion-produits-web:$env:GITHUB_SHA"
+
+      - name: Wait for rollout
+        shell: pwsh
+        run: kubectl rollout status deployment/gestion-produits

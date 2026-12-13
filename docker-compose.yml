@@ -1,0 +1,33 @@
+services:
+  db:
+    build:
+      context: ./database
+      dockerfile: Dockerfile
+    image: "${DOCKERHUB_USER:?Renseignez DOCKERHUB_USER dans .env}/gestion-produits-db:${APP_VERSION:-1.0}"
+    restart: unless-stopped
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -proot --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: "${DOCKERHUB_USER:?Renseignez DOCKERHUB_USER dans .env}/gestion-produits-web:${APP_VERSION:-1.0}"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    volumes:
+      - uploads_data:/var/www/html/uploads
+
+volumes:
+  db_data:
+  uploads_data:
