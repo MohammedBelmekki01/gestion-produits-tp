@@ -43,9 +43,9 @@ jobs:
       DOCKERHUB_USER: ${{ secrets.DOCKERHUB_USER }}
     steps:
       - name: Update the web deployment
-        shell: pwsh
+        shell: powershell
         run: kubectl set image deployment/gestion-produits web="$env:DOCKERHUB_USER/gestion-produits-web:$env:GITHUB_SHA"
 
       - name: Wait for rollout
-        shell: pwsh
+        shell: powershell
         run: kubectl rollout status deployment/gestion-produits
